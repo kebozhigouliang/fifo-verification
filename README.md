@@ -48,7 +48,7 @@
 | 4 | 满时写入覆盖旧数据（写入块用 `wr_en`） | ✅ | ❌ |
 
 
-
+详情请见[bug_injection.md](bug_injection.md)
 
 
 覆盖率（DEPTH=16，seed=5）：
