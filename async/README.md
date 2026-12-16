@@ -70,3 +70,4 @@ iverilog -P tb.DEPTH=16 -o sim.vvp async_fifo.v tb_async_fifo.v
 3. bugC测试后TEST PASSED、D案例未测试仅理论分析，这两个bug说明仿真抓不到因为线路延迟产生亚稳态导致的问题，需要靠CDC静态检查工具
 4. 没有测读先释放的情况，以及运行一半再复位的情况
 5. 如果改变时钟周期，那DEPTH-4就要变，那我们可以在tb里定义一个参数MARGIN，又读写指针周期推导，这样换时钟比的时候就不用手动改了
+

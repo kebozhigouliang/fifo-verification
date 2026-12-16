@@ -69,7 +69,7 @@ iverilog -P tb.DEPTH=16 -o sim.vvp sync_fifo.v tb_sync_fifo.v
 
 跑回归：(3种深度✖️3个种子)
 ```bash
-run_regression.sh
+bash run_regression.sh
 ```
 
 ## 遇到的问题和收获
@@ -84,4 +84,39 @@ run_regression.sh
                             第三段读写概率一样高的
 - 4.tb里读出时即使 读出数据即使与期望读出数据不同(`exp_q[head]!==rd_data`) head 也要继续向前挪动+1
 - 改进 加`head=head+1`放在与有效读同级，只要发生有效读就加1  
-- 5.回归脚本误报，编译失败时脚本仍然运行旧的 sim.vvp，导致误报 PASS → 编译前删旧文件、编译失败直接报 COMPILE FAIL  
+- 5.回归脚本误报，编译失败时脚本仍然运行旧的 sim.vvp，导致误报 PASS → 编译前删旧文件、编译失败直接报 COMPILE FAIL
+
+
+## SystemVerilog 版本
+
+在原来 Verilog tb 的基础上，用 SV 逐步改写，现在有三个版本：
+
+| 文件 | 内容 | 仿真器 |
+|---|---|---|
+| tb_sync_fifo.v | 原版，Verilog | iverilog |
+| tb_sync_fifo_q.sv | 记分板改用队列 | iverilog（加 -g2012） |
+| tb_sync_fifo_rand.sv | 类 + 约束随机 + 功能覆盖率 | Synopsys VCS（在 EDA Playground 上运行） |
+
+### 1. 队列记分板
+原来用tail -head 来代表数据个数判断空满等 ，现在换为队列后不用手动维护tail-head
+### 2. 约束随机激励
+用一个类封装每一次读写操作，再用randomize () with 给三段激励各自加上需要的临时比例约束，代替原来的$random算式
+
+### 3. 功能覆盖率
+- 两个 coverpoint：操作 op分为只读rd，只写wr，空闲idle,同时读写rw ; 水位level分为，满时full ，空时empty，几乎满时almost_full，几乎空时one，中间mid
+- 两者交叉，共 20 种组合
+- 其中almost_full、one位于空满交界处，bug最容易出现，因此要特别分一个桶
+- 判定标准：功能检查全部通过，并且覆盖率达到 100%
+
+### 4. 对比实验
+把偏写的那段激励换成空闲do_cycle(0,0,0)，模拟"激励有缺陷"：
+
+| | 原来的覆盖率计数器 | covergroup |
+|---|---|---|
+| 结果 |  cov_rw_full=1  cov_wr_full=2,都大于0，->pass | cx_op_lvl=90%  total=96.67% TEST FAILED→ FAIL |
+
+原来的计数器只能检测到是否碰到，关键事件是否发生过，而且只能盯着5种情况;covergroup能把20种组合全部列出来，少一个就能检测到
+
+### 运行方法
+- tb_sync_fifo_q.sv：`iverilog -g2012 -o sim.vvp sync_fifo.v tb_sync_fifo_q.sv`
+- tb_sync_fifo_rand.sv：- tb_sync_fifo_rand.sv 贴到 testbench.sv，sync_fifo.v 贴到 design.sv，仿真器选 Synopsys VCS
