@@ -1,3 +1,4 @@
+"需要 VCS，iverilog 不支持"
 `timescale 1ns/1ps
 `default_nettype none
 class fifo_op;
