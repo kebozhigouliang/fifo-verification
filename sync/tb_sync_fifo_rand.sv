@@ -1,4 +1,5 @@
-"需要 VCS，iverilog 不支持"
+// Code your testbench here
+// or browse Examples
 `timescale 1ns/1ps
 `default_nettype none
 class fifo_op;
@@ -168,12 +169,23 @@ $finish;
                                         
 
 end
-
-
+property p_no_full_and_empty;
+  @(posedge clk) disable iff(rst)
+  !(full && empty);
+endproperty
+  a_no_full_and_empty: assert property (p_no_full_and_empty)
+    else $error("full and empty both high"); 
+property    p_no_full_if_rd;
+  @(posedge clk) disable iff(rst)
+  (full&& rd_en && !wr_en) |=> !full;
+endproperty
+    a_no_full_if_rd: assert property (p_no_full_if_rd)
+     else $error("full is high after rd"); 
+   property p_no_empty_if_wr;
+     @(posedge clk) disable iff(rst)
+  (empty && wr_en &&!rd_en) |=> !empty;
+endproperty
+      a_no_empty_if_wr: assert property (p_no_empty_if_wr)
+        else $error("empty is high after wr");   
 
 endmodule
-
-
-
-
-

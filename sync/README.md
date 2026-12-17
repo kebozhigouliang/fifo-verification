@@ -95,7 +95,7 @@ bash run_regression.sh
 |---|---|---|
 | tb_sync_fifo.v | 原版，Verilog | iverilog |
 | tb_sync_fifo_q.sv | 记分板改用队列 | iverilog（加 -g2012） |
-| tb_sync_fifo_rand.sv | 类 + 约束随机 + 功能覆盖率 | Synopsys VCS（在 EDA Playground 上运行） |
+| tb_sync_fifo_rand.sv | 类 + 约束随机 + 功能覆盖率+断言 | Synopsys VCS（在 EDA Playground 上运行） |
 
 ### 1. 队列记分板
 原来用tail -head 来代表数据个数判断空满等 ，现在换为队列后不用手动维护tail-head
@@ -116,7 +116,12 @@ bash run_regression.sh
 | 结果 |  cov_rw_full=1  cov_wr_full=2,都大于0，->pass | cx_op_lvl=90%  total=96.67% TEST FAILED→ FAIL |
 
 原来的计数器只能检测到是否碰到，关键事件是否发生过，而且只能盯着5种情况;covergroup能把20种组合全部列出来，少一个就能检测到
-
+### 5.断言
+三条规则
+- 不能空满同时发生
+- 满时只读下一拍必须是非满
+- 空时只写下一拍必须是非满
+植入bug2 把 full条件变为(DEPTH-1),后三条都没有报错，说明full自身条件虽然改变了，但是其与读写的对应关系并没有改变，断言检查的那些关系依然成立。但是记分板里有当拍真正正确的答案与之对比，因此能揪出来。所以两种检查是互补的都要有。
 ### 运行方法
 - tb_sync_fifo_q.sv：`iverilog -g2012 -o sim.vvp sync_fifo.v tb_sync_fifo_q.sv`
 - tb_sync_fifo_rand.sv：- tb_sync_fifo_rand.sv 贴到 testbench.sv，sync_fifo.v 贴到 design.sv，仿真器选 Synopsys VCS
